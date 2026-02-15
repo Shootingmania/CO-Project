@@ -204,10 +204,9 @@ def s_type_binary(operation_name , IMM , rs1 , rs2):
             + OPERATIONS[operation_name]["opcode"])
 
 def b_type_binary(operation_name , IMM, rs1, rs2):
-    IMM = convert_to_binary(IMM, 13)
     IMM = int(IMM)
     IMM = (IMM >> 1)
-    convert_to_binary(IMM, 12)
+    IMM = convert_to_binary(IMM, 12)
     return (IMM[0] + IMM[2:7] + REGISTER_FILE[rs2] + REGISTER_FILE[rs1] + OPERATIONS[operation_name]["funct3"] + IMM[8:11] + IMM[1] + OPERATIONS[operation_name]["opcode"])
 
 def main():
