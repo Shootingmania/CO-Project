@@ -172,8 +172,6 @@ OPERATIONS = {
     }
 
 
-
-
 }
 
 
@@ -217,8 +215,10 @@ def u_type_binary(operation_name , IMM , rd):
 
 def j_type_binary(operation_name , IMM , rd):
     IMM = int(IMM)
+    IMM = IMM >> 1
     IMM = convert_to_binary(IMM, 20)
     return (IMM[0] + IMM[10:] + IMM[9] + IMM[1:9] + REGISTER_FILE[rd] + OPERATIONS[operation_name]["opcode"])
+
 
 def main():
     input_file = sys.argv[1]
@@ -243,6 +243,9 @@ def main():
             label = parts[0].strip()
             labels[label] = PC
 
+            if len(parts) > 1 and parts[1].strip():
+                new_lines.append(parts[1].strip())
+                PC += 4
         else:
             new_lines.append(line)
             PC += 4
@@ -251,6 +254,9 @@ def main():
     # translate the assembly code to binary logic
 
     # each line has 2
+
+
+
     final_out = []
     curr_PC = 0 #Needed for b-type
     for line in new_lines:
@@ -273,11 +279,22 @@ def main():
             elif op_type == "i":
                 # if the instruction is lw we have to do something differently
                 if instruction_name == "lw":
-                    continue
-                imm = int(arguments[2])
-                rd = arguments[0]
-                rs = arguments[1]
-                output = i_type_binary(instruction_name, imm, rs , rd)
+                    rd = arguments[0]
+
+                    # Parse offset(rs1)
+                    second_part = arguments[1]
+                    imm_value, base_reg = second_part.split('(')
+                    rs1 = base_reg.strip(')')
+
+                    imm = int(imm_value)
+
+                    # Use I-type binary generation
+                    output = i_type_binary(instruction_name, imm, rs1, rd)
+                else:
+                    imm = int(arguments[2])
+                    rd = arguments[0]
+                    rs = arguments[1]
+                    output = i_type_binary(instruction_name, imm, rs , rd)
 
 
             elif op_type == "s":
@@ -297,7 +314,11 @@ def main():
                 output = s_type_binary(instruction_name, imm, rs1, rs2)
 
             elif op_type == "b":
-                imm = labels[arguments[2]] - curr_PC  # Can be negative.
+                if arguments[2].lstrip("-").isdigit():  # Check if it's a number (like 0)
+                    imm = int(arguments[2])
+                else:
+                    imm = labels[arguments[2]] - curr_PC  # Can be negative.
+
                 rs1 = arguments[0]
                 rs2 = arguments[1]
                 output = b_type_binary(instruction_name, imm, rs1, rs2)
@@ -313,12 +334,15 @@ def main():
                 output = j_type_binary(instruction_name, imm, arguments[0])
 
             curr_PC += 4
-
+            final_out.append(output)
         except:
             # throw some error in STDOUT
             print("ERROR")
             pass
-    
+
+    with open(output_file, "w") as f:
+        for line in final_out:
+            f.write(line + "\n")
 
 if __name__ == "__main__":
     main()
