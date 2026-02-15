@@ -211,10 +211,12 @@ def b_type_binary(operation_name , IMM, rs1, rs2):
     return (IMM[0] + IMM[2:8] + REGISTER_FILE[rs2] + REGISTER_FILE[rs1] + OPERATIONS[operation_name]["funct3"] + IMM[8:] + IMM[1] + OPERATIONS[operation_name]["opcode"])
 
 def u_type_binary(operation_name , IMM , rd):
+    IMM = int(IMM)
     IMM = convert_to_binary(IMM, 20)
     return (IMM[:] + REGISTER_FILE[rd] + OPERATIONS[operation_name]["opcode"])
 
 def j_type_binary(operation_name , IMM , rd):
+    IMM = int(IMM)
     IMM = convert_to_binary(IMM, 20)
     return (IMM[0] + IMM[10:] + IMM[9] + IMM[1:9] + REGISTER_FILE[rd] + OPERATIONS[operation_name]["opcode"])
 
@@ -225,7 +227,7 @@ def main():
     with open(input_file, "r") as f:
         initial_lines = f.readlines()
 
-    labels = {}
+    labels = {} # Has the PC of each label.
     PC = 0
     # remove all the other nonsense from the initial lines and clean it up removing blanks also
     new_lines = []
@@ -245,10 +247,12 @@ def main():
             new_lines.append(line)
             PC += 4
 
+    # new_lines contains only the useful lines. PC Logic intact.
     # translate the assembly code to binary logic
 
     # each line has 2
     final_out = []
+    curr_PC = 0 #Needed for b-type
     for line in new_lines:
         get_line = line.replace(",", " ").split()
         instruction_name = get_line[0]
@@ -293,13 +297,28 @@ def main():
                 output = s_type_binary(instruction_name, imm, rs1, rs2)
 
             elif op_type == "b":
-                pass
+                imm = labels[arguments[2]] - curr_PC  # Can be negative.
+                rs1 = arguments[0]
+                rs2 = arguments[1]
+                output = b_type_binary(instruction_name, imm, rs1, rs2)
+
+            elif op_type == "u":
+                output = u_type_binary(instruction_name, arguments[1], arguments[0]) #opname, imm, rd
+
+            elif op_type == "j":
+                try:
+                    imm = int(arguments[1])
+                except:
+                    imm = labels[arguments[1]] - curr_PC
+                output = j_type_binary(instruction_name, imm, arguments[0])
+
+            curr_PC += 4
 
         except:
             # throw some error in STDOUT
             print("ERROR")
             pass
-
+    
 
 if __name__ == "__main__":
     main()
