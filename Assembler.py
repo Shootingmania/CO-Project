@@ -83,7 +83,7 @@ def i_type_binary(operation_name, IMM, rs1, rd):
 def s_type_binary(operation_name , IMM , rs1 , rs2):
     IMM = convert_to_binary(IMM, 12)
     return (IMM[0:7] + REGISTER_FILE[rs2] + REGISTER_FILE[rs1] + OPERATIONS[operation_name]["funct3"] + IMM[7:12]
-            + OPERATIONS[operation_name]["opcodes"])
+            + OPERATIONS[operation_name]["opcode"])
 
 
 
@@ -142,7 +142,7 @@ def main():
                 imm = int(arguments[2])
                 rd = arguments[0]
                 rs = arguments[1]
-                output = i_type_binary(instruction_name, imm, rd, rs)
+                output = i_type_binary(instruction_name, imm, rs , rd)
 
 
             elif op_type == "s":
