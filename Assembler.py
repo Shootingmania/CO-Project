@@ -55,6 +55,55 @@ OPERATIONS = {
         "funct3": "000",
         "funct7": "0000000"
     },
+    "sub": {
+        "type": "r",
+        "opcode": "0110011",
+        "funct3": "000",
+        "funct7": "0100000"
+    },
+    "sll": {
+        "type": "r",
+        "opcode": "0110011",
+        "funct3": "001",
+        "funct7": "0000000"
+    },
+    "slt": {
+        "type": "r",
+        "opcode": "0110011",
+        "funct3": "010",
+        "funct7": "0000000"
+    },
+    "sltu": {
+        "type": "r",
+        "opcode": "0110011",
+        "funct3": "011",
+        "funct7": "0000000"
+    },
+    "xor": {
+        "type": "r",
+        "opcode": "0110011",
+        "funct3": "100",
+        "funct7": "0000000"
+    },
+    "srl": {
+        "type": "r",
+        "opcode": "0110011",
+        "funct3": "101",
+        "funct7": "0000000"
+    },
+    "or": {
+        "type": "r",
+        "opcode": "0110011",
+        "funct3": "110",
+        "funct7": "0000000"
+    },
+    "and":{
+        "type": "r",
+        "opcode": "0110011",
+        "funct3": "111",
+        "funct7": "0000000"
+    }
+
 
 }
 
