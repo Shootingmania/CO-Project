@@ -102,7 +102,76 @@ OPERATIONS = {
         "opcode": "0110011",
         "funct3": "111",
         "funct7": "0000000"
+    },
+    "lw": {
+        "type": "i",
+        "opcode": "0000011",
+        "funct3": "010",
+    },
+    "addi": {
+        "type": "i",
+        "opcode": "0010011",
+        "funct3": "000",
+    },
+    "sltiu": {
+        "type": "i",
+        "opcode": "0010011",
+        "funct3": "011",
+    },
+    "jalr": {
+        "type": "i",
+        "opcode": "1100111",
+        "funct3": "000",
+    },
+    "sw": {
+        "type": "s",
+        "opcode": "0100011",
+        "funct3": "010",
+    },
+    "beq": {
+        "type": "b",
+        "opcode": "1100011",
+        "funct3": "000",
+    },
+    "bne": {
+        "type": "b",
+        "opcode": "1100011",
+        "funct3": "001",
+    },
+    "blt": {
+        "type": "b",
+        "opcode": "1100011",
+        "funct3": "100",
+    },
+    "bge": {
+        "type": "b",
+        "opcode": "1100011",
+        "funct3": "101",
+    },
+    "bltu": {
+        "type": "b",
+        "opcode": "1100011",
+        "funct3": "110",
+    },
+    "bgeu": {
+        "type": "b",
+        "opcode": "1100011",
+        "funct3": "111",
+    },
+    "lui": {
+        "type": "u",
+        "opcode": "0110111",
+    },
+    "auipc": {
+        "type": "u",
+        "opcode": "0010111",
+    },
+    "jal": {
+        "type": "j",
+        "opcode": "1101111",
     }
+
+
 
 
 }
