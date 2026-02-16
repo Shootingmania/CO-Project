@@ -230,8 +230,11 @@ def main():
     labels = {} # Has the PC of each label.
     PC = 0
     # remove all the other nonsense from the initial lines and clean it up removing blanks also
+    line_number = 0
+    line_number_track = {} # Dictionary to keep track of all the line numbers of processable lines.
     new_lines = []
     for line in initial_lines:
+        line_number += 1
         line = line.strip().split("#")[0].strip()  # to remove assembly-level comments
 
         if not line:
@@ -246,8 +249,11 @@ def main():
             if len(parts) > 1 and parts[1].strip():
                 new_lines.append(parts[1].strip())
                 PC += 4
+                line_number_track[parts[1].strip()] = line_number
+        
         else:
             new_lines.append(line)
+            line_number_track[line] = line_number
             PC += 4
 
     # new_lines contains only the useful lines. PC Logic intact.
@@ -259,7 +265,7 @@ def main():
 
     final_out = []
     curr_PC = 0 #Needed for b-type
-    for line in new_lines:
+    for line in new_lines: # This line variable is the same as the key to line number
         get_line = line.replace(",", " ").split()
         instruction_name = get_line[0]
         arguments = get_line[1:]
@@ -267,7 +273,12 @@ def main():
         # we can get the OP_TYPE TO FIND OUT THE NUMBER OF ARGUMENTS PASSED
 
         try:
-            op_type = OPERATIONS[instruction_name]["type"]
+            try:
+                op_type = OPERATIONS[instruction_name]["type"]
+            except:
+                print("Error in opcode name!", end = " ")
+                print("Check Line: ", line_number_track[line])
+                return
 
             if op_type == "r":
                 rsd = arguments[0]
