@@ -276,9 +276,7 @@ def main():
             try:
                 op_type = OPERATIONS[instruction_name]["type"]
             except:
-                print("Error in opcode name!", end = " ")
-                print("Check Line: ", line_number_track[line])
-                return
+                raise KeyError(f"Error in opcode name! Line number: {line_number_track[line]}")
 
             if op_type == "r":
                 rsd = arguments[0]
@@ -300,7 +298,13 @@ def main():
                     imm_value, base_reg = second_part.split('(')
                     rs1 = base_reg.strip(')')
 
+                    if rd not in REGISTER_FILE or rs not in REGISTER_FILE:
+                        raise ValueError(f"Register encoding does not exist. Line number: {line_number_track[line]}")
+
                     imm = int(imm_value)
+
+                    if ((imm < -(2**11)) or (imm > (2**11 - 1))): #12 bit number 2's complement
+                        raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
 
                     # Use I-type binary generation
                     output = i_type_binary(instruction_name, imm, rs1, rd)
@@ -310,6 +314,9 @@ def main():
                     rs = arguments[1]
                     if rd not in REGISTER_FILE or rs not in REGISTER_FILE:
                         raise ValueError(f"Register encoding does not exist. Line number: {line_number_track[line]}")
+                    
+                    if ((imm < -(2**11)) or (imm > (2**11 - 1))): #12 bit number 2's complement
+                        raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
                     output = i_type_binary(instruction_name, imm, rs , rd)
 
 
@@ -329,6 +336,8 @@ def main():
                     raise ValueError(f"Register Encoding does not exist. Line number: {line_number_track[line]}")
 
                 imm = int(imm_value)
+                if ((imm < -(2**11)) or (imm > (2**11 - 1))): #12 bit number 2's complement
+                        raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
 
                 output = s_type_binary(instruction_name, imm, rs1, rs2)
 
@@ -338,6 +347,8 @@ def main():
                 else:
                     imm = labels[arguments[2]] - curr_PC  # Can be negative.
 
+                if ((imm < -(2**11)) or (imm > (2**11 - 1))): #12 bit number 2's complement
+                        raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
                 rs1 = arguments[0]
                 rs2 = arguments[1]
 
@@ -348,7 +359,10 @@ def main():
 
             elif op_type == "u":
                 rd = arguments[0]
-                imm = arguments[1]
+                imm = arguments[1] # To be encodable in 20 bits
+                
+                if ((imm < -(2**19)) or (imm > (2**19 - 1))): #12 bit number 2's complement
+                        raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
                 
                 if rd not in REGISTER_FILE:
                     raise ValueError(f"Register Encoding does not exist. Line number: {line_number_track[line]}")
@@ -364,6 +378,9 @@ def main():
 
                 if rd not in REGISTER_FILE:
                     raise ValueError(f"Register Encoding does not exist. Line number: {line_number_track[line]}")
+                
+                if ((imm < -(2**19)) or (imm > (2**19 - 1))): #12 bit number 2's complement
+                        raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
                 
                 output = j_type_binary(instruction_name, imm, rd) #opname imm rd
 
