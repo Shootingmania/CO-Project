@@ -273,7 +273,10 @@ def main():
                 rsd = arguments[0]
                 rs1 = arguments[1]
                 rs2 = arguments[2]
-                output = r_type_binary(instruction_name, rsd, rs1, rs2)
+                if rsd not in REGISTER_FILE or rs1 not in REGISTER_FILE or rs2 not in REGISTER_FILE:
+                    raise ValueError("Register encoding does not exist")
+                else:
+                    output = r_type_binary(instruction_name, rsd, rs1, rs2)
 
 
             elif op_type == "i":
@@ -294,6 +297,8 @@ def main():
                     imm = int(arguments[2])
                     rd = arguments[0]
                     rs = arguments[1]
+                    if rd not in REGISTER_FILE or rs not in REGISTER_FILE:
+                        raise ValueError("Register encoding does not exist")
                     output = i_type_binary(instruction_name, imm, rs , rd)
 
 
