@@ -219,6 +219,13 @@ def j_type_binary(operation_name , IMM , rd):
     IMM = convert_to_binary(IMM, 20)
     return (IMM[0] + IMM[10:] + IMM[9] + IMM[1:9] + REGISTER_FILE[rd] + OPERATIONS[operation_name]["opcode"])
 
+def is_Virtual_Halt(new_lines):
+    halt = new_lines[-1]
+    get_line_clone = halt.replace(",", " ").split()
+    instruction_name_clone = get_line_clone[0]
+    arguments_clone = get_line_clone[1:]
+        
+
 
 def main():
     input_file = sys.argv[1]
@@ -260,8 +267,6 @@ def main():
     # translate the assembly code to binary logic
 
     # each line has 2
-
-
 
     final_out = []
     curr_PC = 0 #Needed for b-type
@@ -390,6 +395,27 @@ def main():
             # throw some error in STDOUT
             print("ERROR")
             pass
+    
+    # Virtual Halt :)
+    #Assumption is that code reaches here only if the previous part is executed. So obvio, there is no error.
+    last_line = new_lines[-1]
+    get_line_clone = last_line.replace(",", " ").split()
+    instruction_name_clone = get_line_clone[0]
+    arguments_clone = get_line_clone[1:]
+    op_type_clone = OPERATIONS[instruction_name]["type"]
+    if op_type_clone != "b":
+        raise ValueError(f"Last line is not HALT LINE! Line number: {line_number_track[last_line]}")
+    else:
+        if arguments_clone[2].lstrip("-").isdigit():  # Check if it's a number (like 0)
+            imm = int(arguments_clone[2])
+        else:
+            imm = labels[arguments_clone[2]] - curr_PC  # Can be negative.
+        
+        rs1 = arguments_clone[0]
+        rs2 = arguments_clone[1]
+
+        if ((rs1 != "zero") or (rs2 != "zero") or (imm != 0)):
+            raise ValueError("Last line not HALT LINE! Line number")
 
     with open(output_file, "w") as f:
         for line in final_out:
