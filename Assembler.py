@@ -219,14 +219,6 @@ def j_type_binary(operation_name , IMM , rd):
     IMM = convert_to_binary(IMM, 20)
     return (IMM[0] + IMM[10:] + IMM[9] + IMM[1:9] + REGISTER_FILE[rd] + OPERATIONS[operation_name]["opcode"])
 
-def is_Virtual_Halt(new_lines):
-    halt = new_lines[-1]
-    get_line_clone = halt.replace(",", " ").split()
-    instruction_name_clone = get_line_clone[0]
-    arguments_clone = get_line_clone[1:]
-        
-
-
 def main():
     input_file = sys.argv[1]
     output_file = sys.argv[2]
