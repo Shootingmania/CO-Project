@@ -285,7 +285,7 @@ def main():
                 rs1 = arguments[1]
                 rs2 = arguments[2]
                 if rsd not in REGISTER_FILE or rs1 not in REGISTER_FILE or rs2 not in REGISTER_FILE:
-                    raise ValueError("Register encoding does not exist")
+                    raise ValueError(f"Register encoding does not exist. Line number: {line_number_track[line]}")
                 else:
                     output = r_type_binary(instruction_name, rsd, rs1, rs2)
 
@@ -309,7 +309,7 @@ def main():
                     rd = arguments[0]
                     rs = arguments[1]
                     if rd not in REGISTER_FILE or rs not in REGISTER_FILE:
-                        raise ValueError("Register encoding does not exist")
+                        raise ValueError(f"Register encoding does not exist. Line number: {line_number_track[line]}")
                     output = i_type_binary(instruction_name, imm, rs , rd)
 
 
@@ -325,6 +325,9 @@ def main():
 
                 rs1 = r1.strip(')')
 
+                if rs1 not in REGISTER_FILE or rs2 not in REGISTER_FILE:
+                    raise ValueError(f"Register Encoding does not exist. Line number: {line_number_track[line]}")
+
                 imm = int(imm_value)
 
                 output = s_type_binary(instruction_name, imm, rs1, rs2)
@@ -337,17 +340,32 @@ def main():
 
                 rs1 = arguments[0]
                 rs2 = arguments[1]
+
+                if rs1 not in REGISTER_FILE or rs2 not in REGISTER_FILE:
+                    raise ValueError(f"Register Encoding does not exist. Line number: {line_number_track[line]}")
+                
                 output = b_type_binary(instruction_name, imm, rs1, rs2)
 
             elif op_type == "u":
-                output = u_type_binary(instruction_name, arguments[1], arguments[0]) #opname, imm, rd
+                rd = arguments[0]
+                imm = arguments[1]
+                
+                if rd not in REGISTER_FILE:
+                    raise ValueError(f"Register Encoding does not exist. Line number: {line_number_track[line]}")
+                output = u_type_binary(instruction_name, imm, rd) #opname, imm, rd
 
             elif op_type == "j":
                 try:
                     imm = int(arguments[1])
                 except:
                     imm = labels[arguments[1]] - curr_PC
-                output = j_type_binary(instruction_name, imm, arguments[0])
+                
+                rd = arguments[0]
+
+                if rd not in REGISTER_FILE:
+                    raise ValueError(f"Register Encoding does not exist. Line number: {line_number_track[line]}")
+                
+                output = j_type_binary(instruction_name, imm, rd) #opname imm rd
 
             curr_PC += 4
             final_out.append(output)
