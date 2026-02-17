@@ -295,7 +295,7 @@ def main():
                     imm_value, base_reg = second_part.split('(')
                     rs1 = base_reg.strip(')')
 
-                    if rd not in REGISTER_FILE or rs not in REGISTER_FILE:
+                    if rd not in REGISTER_FILE or rs1 not in REGISTER_FILE:
                         raise ValueError(f"Register encoding does not exist. Line number: {line_number_track[line]}")
 
                     imm = int(imm_value)
@@ -344,7 +344,7 @@ def main():
                 else:
                     imm = labels[arguments[2]] - curr_PC  # Can be negative.
 
-                if ((imm < -(2**11)) or (imm > (2**11 - 1))): #12 bit number 2's complement
+                if ((imm < -(2**12)) or (imm > (2**12 - 1))): #13 bit number 2's complement
                         raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
                 rs1 = arguments[0]
                 rs2 = arguments[1]
@@ -357,7 +357,8 @@ def main():
             elif op_type == "u":
                 rd = arguments[0]
                 imm = arguments[1] # To be encodable in 20 bits
-                
+
+                imm = int(imm)
                 if ((imm < -(2**19)) or (imm > (2**19 - 1))): #12 bit number 2's complement
                         raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
                 
@@ -376,7 +377,7 @@ def main():
                 if rd not in REGISTER_FILE:
                     raise ValueError(f"Register Encoding does not exist. Line number: {line_number_track[line]}")
                 
-                if ((imm < -(2**19)) or (imm > (2**19 - 1))): #12 bit number 2's complement
+                if ((imm < -(2**20)) or (imm > (2**20 - 1))): #21 bit number 2's complement
                         raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
                 
                 output = j_type_binary(instruction_name, imm, rd) #opname imm rd
@@ -389,12 +390,12 @@ def main():
             pass
     
     # Virtual Halt :)
-    #Assumption is that code reaches here only if the previous part is executed. So obvio, there is no error.
+    #Assumption is that code reaches here only if the previous part is executed. So obviously, there is no error.
     last_line = new_lines[-1]
     get_line_clone = last_line.replace(",", " ").split()
     instruction_name_clone = get_line_clone[0]
     arguments_clone = get_line_clone[1:]
-    op_type_clone = OPERATIONS[instruction_name]["type"]
+    op_type_clone = OPERATIONS[instruction_name_clone]["type"]
     if op_type_clone != "b":
         raise ValueError(f"Last line is not HALT LINE! Line number: {line_number_track[last_line]}")
     else:
