@@ -289,17 +289,20 @@ def main():
 
 
             elif op_type == "i":
-                # if the instruction is lw we have to do something differently
-                if (len(arguments) != 3):
-                    raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
-                    
+                # if the instruction is lw we have to do something differently    
                 if instruction_name == "lw":
+                    if (len(arguments) != 2):
+                        raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
                     rd = arguments[0]
 
                     # Parse offset(rs1)
-                    second_part = arguments[1]
-                    imm_value, base_reg = second_part.split('(')
-                    rs1 = base_reg.strip(')')
+                    try:
+                        second_part = arguments[1]
+                        imm_value, base_reg = second_part.split('(')
+                        rs1 = base_reg.strip(')')
+                        imm = int(imm_value)
+                    except:
+                        raise ValueError(f"Invalid instruction format! Line Number: {line_number_track[line]}")
 
                     if rd not in REGISTER_FILE or rs1 not in REGISTER_FILE:
                         raise ValueError(f"Register encoding does not exist. Line number: {line_number_track[line]}")
@@ -324,6 +327,8 @@ def main():
 
 
             elif op_type == "s":
+                if (len(arguments) != 3):
+                    raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
                 # WEIRD have to break the imm value instruction into 2 halves
                 # first 7 bits and then last 5 bits
                 rs2 = arguments[0]
