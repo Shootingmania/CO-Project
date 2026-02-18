@@ -174,14 +174,30 @@ OPERATIONS = {
 
 }
 
+hex_dict = {
+    "0" : "0000",
+    "1" : "0001",
+    "2" : "0010",
+    "3" : "0011"
+    "4" : "0100"
+    "5" : "0101"
+    "6" : "0110"
+    "7" : "0111"
+    "8" : "1000"
+    "9" : "1001"
+    "A" : "1010" #1111_1111_1111_1111_1111_1111_1010_1011
+    "B" : "1011"
+    "C" : "1100"
+    "D" : "1101"
+    "E" : "1110"
+    "F" : "1111"
+}
 
 def convert_to_binary(number, bits):
     number = int(number)
     if number < 0:
         number = (1 << bits) + number
     return format(number, f'0{bits}b')
-
-
 # [31:25] [24:20] [19:15] [14:12] [11:7] [6:0] distribution of every code
 
 def r_type_binary(operation_name, rd, rs1, rs2):
