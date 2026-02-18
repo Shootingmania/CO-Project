@@ -276,6 +276,9 @@ def main():
                 raise KeyError(f"Error in opcode name! Line number: {line_number_track[line]}")
 
             if op_type == "r":
+                if (len(arguments) != 3):
+                    raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
+                    
                 rsd = arguments[0]
                 rs1 = arguments[1]
                 rs2 = arguments[2]
@@ -287,6 +290,9 @@ def main():
 
             elif op_type == "i":
                 # if the instruction is lw we have to do something differently
+                if (len(arguments) != 3):
+                    raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
+                    
                 if instruction_name == "lw":
                     rd = arguments[0]
 
@@ -339,6 +345,9 @@ def main():
                 output = s_type_binary(instruction_name, imm, rs1, rs2)
 
             elif op_type == "b":
+                if (len(arguments) != 3):
+                    raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
+                    
                 if arguments[2].lstrip("-").isdigit():  # Check if it's a number (like 0)
                     imm = int(arguments[2])
                 else:
@@ -355,6 +364,8 @@ def main():
                 output = b_type_binary(instruction_name, imm, rs1, rs2)
 
             elif op_type == "u":
+                if (len(arguments) != 2):
+                    raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
                 rd = arguments[0]
                 imm = arguments[1] # To be encodable in 20 bits
 
@@ -367,6 +378,8 @@ def main():
                 output = u_type_binary(instruction_name, imm, rd) #opname, imm, rd
 
             elif op_type == "j":
+                if (len(arguments) != 2):
+                    raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
                 try:
                     imm = int(arguments[1])
                 except:
