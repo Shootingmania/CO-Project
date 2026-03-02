@@ -408,10 +408,9 @@ def main():
 
             curr_PC += 4
             final_out.append(output)
-        except:
-            # throw some error in STDOUT
-            print("ERROR")
-            pass
+        except Exception as e:
+            print(e)
+            sys.exit(1)
     
     VirtualHalt = False
     for i in final_out:
