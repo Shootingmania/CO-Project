@@ -174,25 +174,6 @@ OPERATIONS = {
 
 }
 
-hex_dict = {
-    "0" : "0000",
-    "1" : "0001",
-    "2" : "0010",
-    "3" : "0011"
-    "4" : "0100"
-    "5" : "0101"
-    "6" : "0110"
-    "7" : "0111"
-    "8" : "1000"
-    "9" : "1001"
-    "A" : "1010" #1111_1111_1111_1111_1111_1111_1010_1011
-    "B" : "1011"
-    "C" : "1100"
-    "D" : "1101"
-    "E" : "1110"
-    "F" : "1111"
-}
-
 def convert_to_binary(number, bits):
     number = int(number)
     if number < 0:
@@ -343,7 +324,7 @@ def main():
 
 
             elif op_type == "s":
-                if (len(arguments) != 3):
+                if (len(arguments) != 2):
                     raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
                 # WEIRD have to break the imm value instruction into 2 halves
                 # first 7 bits and then last 5 bits
@@ -423,6 +404,12 @@ def main():
             print("ERROR")
             pass
     
+    VirtualHalt = False
+    for i in final_out:
+        if (i == "00000000000000000000000001100011"):
+            VirtualHalt = True
+    if (VirtualHalt == False):
+        raise ValueError(f"Code doesn't contain Virtual Halt!!")
     # Virtual Halt :)
     #Assumption is that code reaches here only if the previous part is executed. So obviously, there is no error.
     last_line = new_lines[-1]
@@ -441,7 +428,7 @@ def main():
         rs1 = arguments_clone[0]
         rs2 = arguments_clone[1]
 
-        if ((rs1 != "zero") or (rs2 != "zero") or (imm != 0)):
+        if ((rs1 != "zero") or (rs2 != "zero")):
             raise ValueError("Last line not HALT LINE! Line number")
 
     with open(output_file, "w") as f:
