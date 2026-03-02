@@ -240,6 +240,12 @@ def main():
             # then this line must be a label
             parts = line.split(":")
             label = parts[0].strip()
+            if " " in label:
+                raise ValueError("Invalid Label Syntax!! ")
+            
+            if label in labels:
+                raise KeyError(f"Duplicate label!!")
+            
             labels[label] = PC
 
             if len(parts) > 1 and parts[1].strip():
@@ -353,7 +359,10 @@ def main():
                 if arguments[2].lstrip("-").isdigit():  # Check if it's a number (like 0)
                     imm = int(arguments[2])
                 else:
-                    imm = labels[arguments[2]] - curr_PC  # Can be negative.
+                    try:
+                        imm = labels[arguments[2]] - curr_PC  # Can be negative.
+                    except:
+                        raise KeyError(f"Label Doesn't Exist!! Line number: {line_number_track[line]}")
 
                 if ((imm < -(2**12)) or (imm > (2**12 - 1))): #13 bit number 2's complement
                         raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
