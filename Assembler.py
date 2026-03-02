@@ -170,9 +170,58 @@ OPERATIONS = {
         "type": "j",
         "opcode": "1101111",
     }
-
-
 }
+
+hexa = {
+    "0" : 0,
+    "1" : 1,
+    "2" : 2,
+    "3" : 3,
+    "4" : 4,
+    "5" : 5,
+    "6" : 6,
+    "7" : 7,
+    "8" : 8,
+    "9" : 9,
+    "A" : 10,
+    "B" : 11, 
+    "C" : 12,
+    "D" : 13,
+    "E" : 14,
+    "F" : 15,
+}
+
+line_number_track = {} # Dictionary to keep track of all the line numbers of processable lines.
+
+def imm_process(x, line):
+    answer = 0
+    x = str(x)
+    y = x.upper()
+    if "X" in y:
+        negative = False
+        if x[0] == '-':
+            negative = True
+            x = x[1:]
+        if x[:2] != "0X":
+            raise ValueError(f"Invalid Hexadecimal Format! {line_number_track[line]}")
+        digits = y.split('X')[-1]
+        lst = []
+        try:
+            for i in digits:
+                lst.append(hexa[i])
+        except:
+            raise KeyError(f"Invalid Hexadecimal Format! {line_number_track[line]}")
+        
+        lst2 = lst[::-1]
+        for i in range(0, len(lst2)):
+            answer = answer + ((16 ** i) * (lst2[i]))
+        if (lst[0] >= 8):
+            answer = -((2 ** (4 * len(lst))) - answer)
+        if negative:
+            answer = -answer
+        return answer
+    else:
+        return int(x)
 
 def convert_to_binary(number, bits):
     number = int(number)
@@ -227,7 +276,7 @@ def main():
     PC = 0
     # remove all the other nonsense from the initial lines and clean it up removing blanks also
     line_number = 0
-    line_number_track = {} # Dictionary to keep track of all the line numbers of processable lines.
+    # line_number_track = {} # Dictionary to keep track of all the line numbers of processable lines.
     new_lines = []
     for line in initial_lines:
         line_number += 1
@@ -303,14 +352,19 @@ def main():
                         second_part = arguments[1]
                         imm_value, base_reg = second_part.split('(')
                         rs1 = base_reg.strip(')')
-                        imm = int(imm_value)
+                        # imm = int(imm_value)
                     except:
                         raise ValueError(f"Invalid instruction format! Line Number: {line_number_track[line]}")
+                    
+                    try:
+                        imm = imm_process(imm_value, line)
+                    except:
+                        raise ValueError(f"Invalid Immediate format {line_number_track[line]}")
 
                     if rd not in REGISTER_FILE or rs1 not in REGISTER_FILE:
                         raise ValueError(f"Register encoding does not exist. Line number: {line_number_track[line]}")
 
-                    imm = int(imm_value)
+                    # imm = int(imm_value)
 
                     if ((imm < -(2**11)) or (imm > (2**11 - 1))): #12 bit number 2's complement
                         raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
@@ -318,7 +372,14 @@ def main():
                     # Use I-type binary generation
                     output = i_type_binary(instruction_name, imm, rs1, rd)
                 else:
-                    imm = int(arguments[2])
+                    if (len(arguments) != 3):
+                        raise ValueError(f"Invalid Number of Operands! Line number: {line_number_track[line]}")
+                    # imm = int(arguments[2])
+                    try:
+                        imm = imm_process(arguments[2], line)
+                    except:
+                        raise ValueError(f"Invalid Immediate Format! {line_number_track[line]}")
+                    
                     rd = arguments[0]
                     rs = arguments[1]
                     if rd not in REGISTER_FILE or rs not in REGISTER_FILE:
@@ -337,7 +398,6 @@ def main():
                 rs2 = arguments[0]
                 second_part = arguments[1]
 
-
                 # the immediate value is the part that comes before the brackets start so imm(rs)
                 imm_value, r1 = second_part.split('(')
 
@@ -346,7 +406,11 @@ def main():
                 if rs1 not in REGISTER_FILE or rs2 not in REGISTER_FILE:
                     raise ValueError(f"Register Encoding does not exist. Line number: {line_number_track[line]}")
 
-                imm = int(imm_value)
+                try:
+                    imm = imm_process(imm_value, line)
+                except:
+                    raise ValueError(f"Invalid Immediate Format!! Line Number: {line_number_track[line]}")
+                
                 if ((imm < -(2**11)) or (imm > (2**11 - 1))): #12 bit number 2's complement
                         raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
 
@@ -355,10 +419,10 @@ def main():
             elif op_type == "b":
                 if (len(arguments) != 3):
                     raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
-                    
-                if arguments[2].lstrip("-").isdigit():  # Check if it's a number (like 0)
-                    imm = int(arguments[2])
-                else:
+                
+                try:
+                    imm = imm_process(arguments[2], line)
+                except (KeyError, ValueError):
                     try:
                         imm = labels[arguments[2]] - curr_PC  # Can be negative.
                     except:
@@ -379,8 +443,11 @@ def main():
                     raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
                 rd = arguments[0]
                 imm = arguments[1] # To be encodable in 20 bits
-
-                imm = int(imm)
+                try:
+                    imm = imm_process(imm, line)
+                except:
+                    raise ValueError(f"Invalid Immediate Format! Line Number: {line_number_track[line]}")
+                
                 if ((imm < -(2**19)) or (imm > (2**19 - 1))): #12 bit number 2's complement
                         raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
                 
@@ -392,9 +459,12 @@ def main():
                 if (len(arguments) != 2):
                     raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
                 try:
-                    imm = int(arguments[1])
+                    imm = imm_process(arguments[1], line)
                 except:
-                    imm = labels[arguments[1]] - curr_PC
+                    try:
+                        imm = labels[arguments[1]] - curr_PC
+                    except:
+                        raise ValueError(f"Invalid label/immediate! Line Number: {line_number_track[line]}")
                 
                 rd = arguments[0]
 
@@ -428,9 +498,9 @@ def main():
     if op_type_clone != "b":
         raise ValueError(f"Last line is not HALT LINE! Line number: {line_number_track[last_line]}")
     else:
-        if arguments_clone[2].lstrip("-").isdigit():  # Check if it's a number (like 0)
-            imm = int(arguments_clone[2])
-        else:
+        try:
+            imm = imm_process(arguments_clone[2], line)
+        except:
             imm = labels[arguments_clone[2]] - curr_PC  # Can be negative.
         
         rs1 = arguments_clone[0]
