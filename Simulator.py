@@ -1,11 +1,12 @@
 import sys
 
 register_decode = {
-    "00000" : "x0", "00001" : "x1", "00001" : "x2", "00001" : "x3", "00001" : "x4", "00001" : "x5", "00001" : "x6", "00001" : "x7",
-    "00001" : "x8", "00001" : "x9", "00001" : "x10", "00001" : "x11", "00001" : "x12", "00001" : "x13", "00001" : "x14", 
-    "00001" : "x15", "00001" : "x16", "00001" : "x17", "00001" : "x18", "00001" : "x19", "00001" : "x20", "00001" : "x21",
-    "00001" : "x22", "00001" : "x23", "00001" : "x24", "00001" : "x25", "00001" : "x26", "00001" : "x27", "00001" : "x28", 
-    "00001" : "x29", "00001" : "x30", "00001" : "x31",
+    "00000" : "x0", "00001" : "x1", "00010" : "x2", "00011" : "x3", "00100" : "x4", "00101" : "x5",
+    "00110" : "x6", "00111" : "x7", "01000" : "x8", "01001" : "x9", "01010" : "x10", "01011" : "x11", 
+    "01100" : "x12", "01101" : "x13", "01110" : "x14", "01111" : "x15", "10000" : "x16", "10001" : "x17", 
+    "10010" : "x18", "10011" : "x19", "10100" : "x20", "10101" : "x21", "10110" : "x22", "10111" : "x23", 
+    "11000" : "x24", "11001" : "x25", "11010" : "x26", "11011" : "x27", "11100" : "x28", "11101" : "x29", 
+    "11110" : "x30", "11111" : "x31",
 }
 
 register_values = {
@@ -65,7 +66,7 @@ def r_execute(bin_line): #bin_line is the machine Code line.
     rs2 = bin_line[7:12]
     rs1 = bin_line[12:17]
     rd = bin_line[20:25]
-    if funct7 == "0110011": #This is enough to know that it is subtraction
+    if funct7 == "0100000": #This is enough to know that it is subtraction
         register_values[register_decode[rd]] = register_values[register_decode[rs1]] - register_values[register_decode[rs2]]
     else: #This is because R-Type has only 2 types of funct7.
         if funct3 == "000": #add
@@ -125,23 +126,32 @@ def main():
     final_out = []
 
     with open(input_file, "r") as f:
-        initial_lines = f.readlines().strip()
+        initial_lines = [line.strip() for line in f.readlines()]
 
+    halt = False
     PC = 0
-    for i in initial_lines:
+    while halt == False:
+        idx = PC // 4
+        i = initial_lines[idx]
         opcode = i[25:] #6, 5, 4, 3, 2, 1, 0 has opcode
         optype = type_identify(opcode)
 
-        if optype == 'r':
+        if i == "00000000000000000000000001100011": #Assuming the program stops only if Virtual Halt is hit.
+            halt = True
+
+        elif optype == 'r':
             r_execute(i)
             PC += 4
 
-    output = '0b' + convert_to_binary(PC) + ' ' + '0b' + convert_to_binary(register_values["x0"]) + ' ' + '0b' + convert_to_binary(register_values["x1"]) + ' ' + '0b' + convert_to_binary(register_values["x2"]) + ' ' + '0b' + convert_to_binary(register_values["x3"]) + ' ' + '0b' + convert_to_binary(register_values["x4"]) + ' ' + '0b' + convert_to_binary(register_values["x5"]) + ' ' + '0b' + convert_to_binary(register_values["x6"]) + ' ' + '0b' + convert_to_binary(register_values["x7"]) + ' ' + '0b' + convert_to_binary(register_values["x8"]) + ' ' + '0b' + convert_to_binary(register_values["x9"]) + ' ' + '0b' + convert_to_binary(register_values["x10"]) + ' ' + '0b' + convert_to_binary(register_values["x11"]) + ' ' + '0b' + convert_to_binary(register_values["x12"]) + ' ' + '0b' + convert_to_binary(register_values["x13"]) + ' ' + '0b' + convert_to_binary(register_values["x14"]) + ' ' + '0b' + convert_to_binary(register_values["x15"]) + ' ' + '0b' + convert_to_binary(register_values["x16"]) + ' ' + '0b' + convert_to_binary(register_values["x17"]) + ' ' + '0b' + convert_to_binary(register_values["x18"]) + ' ' + '0b' + convert_to_binary(register_values["x19"]) + ' ' + '0b' + convert_to_binary(register_values["x20"]) + ' ' + '0b' + convert_to_binary(register_values["x21"]) + ' ' + '0b' + convert_to_binary(register_values["x22"]) + ' ' + '0b' + convert_to_binary(register_values["x23"]) + ' ' + '0b' + convert_to_binary(register_values["x24"]) + ' ' + '0b' + convert_to_binary(register_values["x25"]) + ' ' + '0b' + convert_to_binary(register_values["x26"]) + ' ' + '0b' + convert_to_binary(register_values["x27"]) + ' ' + '0b' + convert_to_binary(register_values["x28"]) + ' ' + '0b' + convert_to_binary(register_values["x29"]) + ' ' + '0b' + convert_to_binary(register_values["x30"]) + ' ' + '0b' + convert_to_binary(register_values["x31"])
-    final_out.append(output)
+        output = '0b' + convert_to_binary(PC, 32) + ' ' + '0b' + convert_to_binary(register_values["x0"], 32) + ' ' + '0b' + convert_to_binary(register_values["x1"], 32) + ' ' + '0b' + convert_to_binary(register_values["x2"], 32) + ' ' + '0b' + convert_to_binary(register_values["x3"], 32) + ' ' + '0b' + convert_to_binary(register_values["x4"], 32) + ' ' + '0b' + convert_to_binary(register_values["x5"], 32) + ' ' + '0b' + convert_to_binary(register_values["x6"], 32) + ' ' + '0b' + convert_to_binary(register_values["x7"], 32) + ' ' + '0b' + convert_to_binary(register_values["x8"], 32) + ' ' + '0b' + convert_to_binary(register_values["x9"], 32) + ' ' + '0b' + convert_to_binary(register_values["x10"], 32) + ' ' + '0b' + convert_to_binary(register_values["x11"], 32) + ' ' + '0b' + convert_to_binary(register_values["x12"], 32) + ' ' + '0b' + convert_to_binary(register_values["x13"], 32) + ' ' + '0b' + convert_to_binary(register_values["x14"], 32) + ' ' + '0b' + convert_to_binary(register_values["x15"], 32) + ' ' + '0b' + convert_to_binary(register_values["x16"], 32) + ' ' + '0b' + convert_to_binary(register_values["x17"], 32) + ' ' + '0b' + convert_to_binary(register_values["x18"], 32) + ' ' + '0b' + convert_to_binary(register_values["x19"], 32) + ' ' + '0b' + convert_to_binary(register_values["x20"], 32) + ' ' + '0b' + convert_to_binary(register_values["x21"], 32) + ' ' + '0b' + convert_to_binary(register_values["x22"], 32) + ' ' + '0b' + convert_to_binary(register_values["x23"], 32) + ' ' + '0b' + convert_to_binary(register_values["x24"], 32) + ' ' + '0b' + convert_to_binary(register_values["x25"], 32) + ' ' + '0b' + convert_to_binary(register_values["x26"], 32) + ' ' + '0b' + convert_to_binary(register_values["x27"], 32) + ' ' + '0b' + convert_to_binary(register_values["x28"], 32) + ' ' + '0b' + convert_to_binary(register_values["x29"], 32) + ' ' + '0b' + convert_to_binary(register_values["x30"], 32) + ' ' + '0b' + convert_to_binary(register_values["x31"], 32)
+        final_out.append(output)
     # Append in final_out.
     with open(output_file, "w") as f:
         for line in final_out:
             f.write(line + "\n")
+
+        for i in register_values.keys():
+            f.write(register_names[i] + ": " + register_values[i] + "\n")
 
 if __name__ == "__main__":
     main()
