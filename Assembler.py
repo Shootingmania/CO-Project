@@ -49,6 +49,29 @@ REGISTER_FILE = {
 OPERATIONS = {
     # R-type
     # FOR EACH OPERATION WE NEED THE FUNCT3 FUNCT7 AND THE OPCODE HAVE TO FILL THIS TABLE IN
+    #rst and halt have been assigned a new type A-Type opcode = 0000000
+    #mul was easily pushed into R-Type infrastructure. With a bit of effort, rvrs integrated with I-Type.
+    "halt" : { 
+        "type": "a",
+        "opcode": "0000000",
+        "funct3": "000",
+    },
+    "rst" : {
+        "type": "a",
+        "opcode": "0000000",
+        "funct3": "001",
+    },
+    "mul": {
+        "type": "r",
+        "opcode": "0110011",
+        "funct3": "001",
+        "funct7": "0100000"
+    },
+    "rvrs": {
+        "type": "i",
+        "opcode": "0000011",
+        "funct3": "000",
+    },
     "add": {
         "type": "r",
         "opcode": "0110011",
@@ -236,7 +259,6 @@ def r_type_binary(operation_name, rd, rs1, rs2):
         "funct3"]
             + REGISTER_FILE[rd] + OPERATIONS[operation_name]["opcode"])
 
-
 def i_type_binary(operation_name, IMM, rs1, rd):
     IMM = convert_to_binary(IMM, 12)
     return (IMM + REGISTER_FILE[rs1] + OPERATIONS[operation_name]["funct3"]
@@ -264,6 +286,9 @@ def j_type_binary(operation_name , IMM , rd):
     IMM = IMM >> 1
     IMM = convert_to_binary(IMM, 20)
     return (IMM[0] + IMM[10:] + IMM[9] + IMM[1:9] + REGISTER_FILE[rd] + OPERATIONS[operation_name]["opcode"])
+
+def a_type_binary(operation_name):
+    return ('0' * 17 + OPERATIONS[operation_name]["funct3"] + '0' * 5 + OPERATIONS[operation_name]["opcode"])
 
 def main():
     input_file = sys.argv[1]
@@ -339,7 +364,6 @@ def main():
                 else:
                     output = r_type_binary(instruction_name, rsd, rs1, rs2)
 
-
             elif op_type == "i":
                 # if the instruction is lw we have to do something differently    
                 if instruction_name == "lw":
@@ -371,6 +395,20 @@ def main():
 
                     # Use I-type binary generation
                     output = i_type_binary(instruction_name, imm, rs1, rd)
+                
+                elif instruction_name == "rvrs":
+                    if (len(arguments) != 2):
+                        raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")
+                    rd = arguments[0]
+                    rs1 = arguments[1]
+
+                    if rd not in REGISTER_FILE or rs1 not in REGISTER_FILE:
+                        raise ValueError(f"Register encoding does not exist. Line number: {line_number_track[line]}")
+                    
+                    imm = 0 #Hardcoded this as rvrs doesn't require immediate value. Processor will effectively ignore this.
+
+                    output = i_type_binary(instruction_name, imm, rs1, rd)
+
                 else:
                     if (len(arguments) != 3):
                         raise ValueError(f"Invalid Number of Operands! Line number: {line_number_track[line]}")
@@ -388,7 +426,6 @@ def main():
                     if ((imm < -(2**11)) or (imm > (2**11 - 1))): #12 bit number 2's complement
                         raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
                     output = i_type_binary(instruction_name, imm, rs , rd)
-
 
             elif op_type == "s":
                 if (len(arguments) != 2):
@@ -475,6 +512,11 @@ def main():
                         raise ValueError(f"Immediate out of range!! Line number: {line_number_track[line]}")
                 
                 output = j_type_binary(instruction_name, imm, rd) #opname imm rd
+
+            elif op_type == "a":
+                if (len(arguments) != 0):
+                    raise ValueError(f"Invalid number of operands! Line number: {line_number_track[line]}")                
+                output = a_type_binary(instruction_name)
 
             curr_PC += 4
             final_out.append(output)
