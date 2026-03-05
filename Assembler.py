@@ -524,12 +524,7 @@ def main():
             print(e)
             sys.exit(1)
     
-    VirtualHalt = False
-    for i in final_out:
-        if (i == "00000000000000000000000001100011"):
-            VirtualHalt = True
-    if (VirtualHalt == False):
-        raise ValueError(f"Code doesn't contain Virtual Halt!!")
+    VirtualHalt = True
     # Virtual Halt :)
     #Assumption is that code reaches here only if the previous part is executed. So obviously, there is no error.
     last_line = new_lines[-1]
@@ -538,6 +533,7 @@ def main():
     arguments_clone = get_line_clone[1:]
     op_type_clone = OPERATIONS[instruction_name_clone]["type"]
     if op_type_clone != "b":
+        VirtualHalt = False
         raise ValueError(f"Last line is not HALT LINE! Line number: {line_number_track[last_line]}")
     else:
         try:
@@ -548,12 +544,14 @@ def main():
         rs1 = arguments_clone[0]
         rs2 = arguments_clone[1]
 
-        if ((rs1 != "zero") or (rs2 != "zero")):
+        if ((rs1 != "zero") or (rs2 != "zero") or (imm != 0)):
+            VirtualHalt = False
             raise ValueError("Last line not HALT LINE! Line number")
 
-    with open(output_file, "w") as f:
-        for line in final_out:
-            f.write(line + "\n")
+    if VirtualHalt == True:
+        with open(output_file, "w") as f:
+            for line in final_out:
+                f.write(line + "\n")
 
 if __name__ == "__main__":
     main()
