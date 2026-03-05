@@ -115,6 +115,8 @@ def r_execute(bin_line): #bin_line is the machine Code line.
             b = register_values[register_decode[rs1]] % (2 ** 32) # Unsigned interpretation.
             if a != 0: # if a = 0 then it is useless to even do anything.
                 answer = b // (2 ** a)
+            else:
+                answer = a
 
             register_values[register_decode[rd]] = answer
 
@@ -127,7 +129,7 @@ def r_execute(bin_line): #bin_line is the machine Code line.
 def b_execute(bin_line, prog_counter):
     f3 = bin_line[17:20]
     #First descramble the immediate value.
-    imm = bin_line[23:19:-1] + bin_line[6:0:-1] + bin_line[24] + bin_line[0] + '0' #12 bits received and 13th bit is 0.
+    imm = bin_line[0] + bin_line[24] + bin_line[1:7] + bin_line[20:24] + '0' #12 bits received and 13th bit is 0.
     offset = decimal(imm, 's')
 
     #Now I need the registers, rs1 and rs2
@@ -137,25 +139,37 @@ def b_execute(bin_line, prog_counter):
     if f3 == "000": #beq
         if register_values[register_decode[rs1]] == register_values[register_decode[rs2]]:
             prog_counter += offset
+        else:
+            prog_counter += 4
     elif f3 == "001": #bne
         if register_values[register_decode[rs1]] != register_values[register_decode[rs2]]:
             prog_counter += offset
+        else:
+            prog_counter += 4
     elif f3 == "100": #blt
         if register_values[register_decode[rs1]] < register_values[register_decode[rs2]]:
             prog_counter += offset
+        else:
+            prog_counter += 4
     elif f3 == "101": #bge
         if register_values[register_decode[rs1]] >= register_values[register_decode[rs2]]:
             prog_counter += offset
+        else:
+            prog_counter += 4
     elif f3 == "110": #bltu
         unsignedrs1 = register_values[register_decode[rs1]] % (2 ** 32) # This is mathematically correct. It gives the unsigned interpretation upto 32 bits
         unsignedrs2 = register_values[register_decode[rs2]] % (2 ** 32)
         if unsignedrs1 < unsignedrs2:
             prog_counter += offset
+        else:
+            prog_counter += 4
     elif f3 == "111": #bgeu
         unsignedrs1 = register_values[register_decode[rs1]] % (2 ** 32) 
         unsignedrs2 = register_values[register_decode[rs2]] % (2 ** 32)
         if unsignedrs1 >= unsignedrs2:
             prog_counter += offset
+        else:
+            prog_counter += 4
 
     return prog_counter  
 
