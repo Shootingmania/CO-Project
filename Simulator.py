@@ -9,6 +9,8 @@ register_decode = {
     "11110" : "x30", "11111" : "x31",
 }
 
+# We'll deal with the registers in decimal format. At the expense of uniformity, we aim for computational ease.
+# Unsigned interpretation will require an extra bit of math. mod (2^32)
 register_values = {
     "x0" : 0, "x1" : 0, "x2" : 0, "x3" : 0, "x4" : 0, "x5" : 0, "x6" : 0, "x7" : 0, "x8" : 0, "x9" : 0, "x10" : 0, "x11" : 0,
     "x12" : 0, "x13" : 0, "x14" : 0, "x15" : 0, "x16" : 0, "x17" : 0, "x18" : 0, "x19" : 0, "x20" : 0, "x21" : 0, "x22" : 0, 
@@ -31,6 +33,7 @@ def convert_to_binary(number, bits):
     return format(number, f'0{bits}b')
 
 def decimal(number, sign): # Binary to Decimal. --x-- Sign will take u or s, u => unsigned. s => signed(2's complement)
+    #NUMBER WILL BE RECEIVED IN STRING FORMAT!!
     digits = list(number)
     digits = digits[::-1]
     answer = 0
@@ -97,15 +100,8 @@ def r_execute(bin_line): #bin_line is the machine Code line.
                 register_values[register_decode[rd]] = 1
 
         elif funct3 == "011": #sltu
-            if register_values[register_decode[rs1]] < 0:
-                a = (2 ** 32) + register_values[register_decode[rs1]] # Make positive. Our values will be stored in 2's complement.
-            else:
-                a = register_values[register_decode[rs1]]
-
-            if register_values[register_decode[rs2]] < 0:
-                b = (2 ** 32) + register_values[register_decode[rs2]]
-            else:
-                b = register_values[register_decode[rs2]] 
+            a = register_values[register_decode[rs1]] % (2 ** 32)
+            b = register_values[register_decode[rs2]] % (2 ** 32)
 
             if a < b:
                 register_values[register_decode[rd]] = 1   
@@ -115,11 +111,9 @@ def r_execute(bin_line): #bin_line is the machine Code line.
 
         elif funct3 == "101": #srl
             a = register_values[register_decode[rs2]]
-            a = abs(a % 32) # Only lower 5 bits required.
-            b = register_values[register_decode[rs1]]
+            a = a % (2 ** 5) # Only lower 5 bits required.
+            b = register_values[register_decode[rs1]] % (2 ** 32) # Unsigned interpretation.
             if a != 0: # if a = 0 then it is useless to even do anything.
-                if register_values[register_decode[rs1]] < 0:
-                    b = (2 ** 32) + register_values[register_decode[rs1]] # make into unsigned format first.
                 answer = b // (2 ** a)
 
             register_values[register_decode[rd]] = answer
@@ -129,6 +123,41 @@ def r_execute(bin_line): #bin_line is the machine Code line.
 
         elif funct3 == "111": #and
             register_values[register_decode[rd]] = register_values[register_decode[rs1]] & register_values[register_decode[rs2]]    
+
+def b_execute(bin_line, prog_counter):
+    f3 = bin_line[17:20]
+    #First descramble the immediate value.
+    imm = bin_line[23:19:-1] + bin_line[6:0:-1] + bin_line[24] + bin_line[0] + '0' #12 bits received and 13th bit is 0.
+    offset = decimal(imm, 's')
+
+    #Now I need the registers, rs1 and rs2
+    rs1 = bin_line[7:12]
+    rs2 = bin_line[12:17]
+
+    if f3 == "000": #beq
+        if register_values[register_decode[rs1]] == register_values[register_decode[rs2]]:
+            prog_counter += offset
+    elif f3 == "001": #bne
+        if register_values[register_decode[rs1]] != register_values[register_decode[rs2]]:
+            prog_counter += offset
+    elif f3 == "100": #blt
+        if register_values[register_decode[rs1]] < register_values[register_decode[rs2]]:
+            prog_counter += offset
+    elif f3 == "101": #bge
+        if register_values[register_decode[rs1]] >= register_values[register_decode[rs2]]:
+            prog_counter += offset
+    elif f3 == "110": #bltu
+        unsignedrs1 = register_values[register_decode[rs1]] % (2 ** 32) # This is mathematically correct. It gives the unsigned interpretation upto 32 bits
+        unsignedrs2 = register_values[register_decode[rs2]] % (2 ** 32)
+        if unsignedrs1 < unsignedrs2:
+            prog_counter += offset
+    elif f3 == "111": #bgeu
+        unsignedrs1 = register_values[register_decode[rs1]] % (2 ** 32) 
+        unsignedrs2 = register_values[register_decode[rs2]] % (2 ** 32)
+        if unsignedrs1 >= unsignedrs2:
+            prog_counter += offset
+
+    return prog_counter  
 
 # Processor should halt for these conditions.
 def stop(bin_line):
@@ -158,11 +187,14 @@ def main():
         halt = stop(i)
 
         if halt:
+            output = '0b' + convert_to_binary(PC, 32) + ' ' + '0b' + convert_to_binary(register_values["x0"], 32) + ' ' + '0b' + convert_to_binary(register_values["x1"], 32) + ' ' + '0b' + convert_to_binary(register_values["x2"], 32) + ' ' + '0b' + convert_to_binary(register_values["x3"], 32) + ' ' + '0b' + convert_to_binary(register_values["x4"], 32) + ' ' + '0b' + convert_to_binary(register_values["x5"], 32) + ' ' + '0b' + convert_to_binary(register_values["x6"], 32) + ' ' + '0b' + convert_to_binary(register_values["x7"], 32) + ' ' + '0b' + convert_to_binary(register_values["x8"], 32) + ' ' + '0b' + convert_to_binary(register_values["x9"], 32) + ' ' + '0b' + convert_to_binary(register_values["x10"], 32) + ' ' + '0b' + convert_to_binary(register_values["x11"], 32) + ' ' + '0b' + convert_to_binary(register_values["x12"], 32) + ' ' + '0b' + convert_to_binary(register_values["x13"], 32) + ' ' + '0b' + convert_to_binary(register_values["x14"], 32) + ' ' + '0b' + convert_to_binary(register_values["x15"], 32) + ' ' + '0b' + convert_to_binary(register_values["x16"], 32) + ' ' + '0b' + convert_to_binary(register_values["x17"], 32) + ' ' + '0b' + convert_to_binary(register_values["x18"], 32) + ' ' + '0b' + convert_to_binary(register_values["x19"], 32) + ' ' + '0b' + convert_to_binary(register_values["x20"], 32) + ' ' + '0b' + convert_to_binary(register_values["x21"], 32) + ' ' + '0b' + convert_to_binary(register_values["x22"], 32) + ' ' + '0b' + convert_to_binary(register_values["x23"], 32) + ' ' + '0b' + convert_to_binary(register_values["x24"], 32) + ' ' + '0b' + convert_to_binary(register_values["x25"], 32) + ' ' + '0b' + convert_to_binary(register_values["x26"], 32) + ' ' + '0b' + convert_to_binary(register_values["x27"], 32) + ' ' + '0b' + convert_to_binary(register_values["x28"], 32) + ' ' + '0b' + convert_to_binary(register_values["x29"], 32) + ' ' + '0b' + convert_to_binary(register_values["x30"], 32) + ' ' + '0b' + convert_to_binary(register_values["x31"], 32)
             continue
 
         if optype == 'r':
             r_execute(i)
             PC += 4
+        elif optype == 'b':
+            PC = b_execute(i, PC)
 
         output = '0b' + convert_to_binary(PC, 32) + ' ' + '0b' + convert_to_binary(register_values["x0"], 32) + ' ' + '0b' + convert_to_binary(register_values["x1"], 32) + ' ' + '0b' + convert_to_binary(register_values["x2"], 32) + ' ' + '0b' + convert_to_binary(register_values["x3"], 32) + ' ' + '0b' + convert_to_binary(register_values["x4"], 32) + ' ' + '0b' + convert_to_binary(register_values["x5"], 32) + ' ' + '0b' + convert_to_binary(register_values["x6"], 32) + ' ' + '0b' + convert_to_binary(register_values["x7"], 32) + ' ' + '0b' + convert_to_binary(register_values["x8"], 32) + ' ' + '0b' + convert_to_binary(register_values["x9"], 32) + ' ' + '0b' + convert_to_binary(register_values["x10"], 32) + ' ' + '0b' + convert_to_binary(register_values["x11"], 32) + ' ' + '0b' + convert_to_binary(register_values["x12"], 32) + ' ' + '0b' + convert_to_binary(register_values["x13"], 32) + ' ' + '0b' + convert_to_binary(register_values["x14"], 32) + ' ' + '0b' + convert_to_binary(register_values["x15"], 32) + ' ' + '0b' + convert_to_binary(register_values["x16"], 32) + ' ' + '0b' + convert_to_binary(register_values["x17"], 32) + ' ' + '0b' + convert_to_binary(register_values["x18"], 32) + ' ' + '0b' + convert_to_binary(register_values["x19"], 32) + ' ' + '0b' + convert_to_binary(register_values["x20"], 32) + ' ' + '0b' + convert_to_binary(register_values["x21"], 32) + ' ' + '0b' + convert_to_binary(register_values["x22"], 32) + ' ' + '0b' + convert_to_binary(register_values["x23"], 32) + ' ' + '0b' + convert_to_binary(register_values["x24"], 32) + ' ' + '0b' + convert_to_binary(register_values["x25"], 32) + ' ' + '0b' + convert_to_binary(register_values["x26"], 32) + ' ' + '0b' + convert_to_binary(register_values["x27"], 32) + ' ' + '0b' + convert_to_binary(register_values["x28"], 32) + ' ' + '0b' + convert_to_binary(register_values["x29"], 32) + ' ' + '0b' + convert_to_binary(register_values["x30"], 32) + ' ' + '0b' + convert_to_binary(register_values["x31"], 32)
         final_out.append(output) # Append in final_out.
