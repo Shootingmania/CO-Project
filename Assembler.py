@@ -523,6 +523,9 @@ def main():
         except Exception as e:
             print(e)
             sys.exit(1)
+
+    if len(final_out) > 64:
+        raise ValueError("Program Memory Exceeded!!")
     
     VirtualHalt = True
     # Virtual Halt :)
@@ -537,7 +540,7 @@ def main():
         raise ValueError(f"Last line is not HALT LINE! Line number: {line_number_track[last_line]}")
     else:
         try:
-            imm = imm_process(arguments_clone[2], line)
+            imm = imm_process(arguments_clone[2], last_line)
         except:
             imm = labels[arguments_clone[2]] - curr_PC  # Can be negative.
         
@@ -546,7 +549,7 @@ def main():
 
         if ((rs1 != "zero") or (rs2 != "zero") or (imm != 0)):
             VirtualHalt = False
-            raise ValueError("Last line not HALT LINE! Line number")
+            raise ValueError(f"Last line not HALT LINE! Line number: {line_number_track[last_line]}")
 
     if VirtualHalt == True:
         with open(output_file, "w") as f:
