@@ -26,6 +26,14 @@ register_names = {
     "x27" : "0x0001006C", "x28" : "0x00010070", "x29" : "0x00010074", "x30" : "0x00010078", "x31" : "0x0001007C",
 }
 
+data_memory = { #Not stack
+    i : '00000000' for i in range(65536, 65664) #0x0001_0000 to 0x0001_007F
+}
+
+stack_memory =  { # 0x0000_0100 to 0x0000_017F<-- THis is the last actual location. So initialisation is 380 not 383.
+    i : 0 for i in range(256, 384, 4)
+}
+
 #This is a helper function that will REALLY HELP as I've now come to understand.
 def normaliseto32(num, what): # Really dunno what to name the parameter so its just what.
     # what tells us whether we want it in unsigned or normally just check overflow, underflow and return.
