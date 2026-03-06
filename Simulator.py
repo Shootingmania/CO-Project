@@ -26,6 +26,25 @@ register_names = {
     "x27" : "0x0001006C", "x28" : "0x00010070", "x29" : "0x00010074", "x30" : "0x00010078", "x31" : "0x0001007C",
 }
 
+#This is a helper function that will REALLY HELP as I've now come to understand.
+def normaliseto32(num, what): # Really dunno what to name the parameter so its just what.
+    # what tells us whether we want it in unsigned or normally just check overflow, underflow and return.
+    # It will be clear on reading ahead in the code.
+    #  what will take u or n.
+    num = num % (2 ** 32)
+    if what == 'n':
+        if num >= 2 ** 31:
+            num -= 2 ** 32
+        elif num < -(2 ** 31):
+            num += 2 ** 32
+    elif what == 'u':
+        num = num % (2 ** 32) #Any number's unsigned interpretation is returned. A crazy but beautiful bit of maths really.
+
+        #Example: 2 = 010. so -2 = 110. now in 3 bits. -2 % 8 = 6. DAMN! 6 is the unsigned interpretation of 110 in 3 bits. 
+        # Just the same stuff for 32 bits. Because in 32 bits -2 is like 111111...110 so.. 
+    return num
+
+
 def reset(): # To keep x0 = 0, hardwired throughout.
     register_values["x0"] = 0
 
@@ -80,9 +99,6 @@ def r_execute(bin_line): #bin_line is the machine Code line.
 
         else: # mul bonus instruction.
             answer = (register_values[register_decode[rs1]] * register_values[register_decode[rs2]]) % (2 ** 32)
-            if answer >= (2 ** 31):
-                answer = answer - (2 ** 32)
-
             register_values[register_decode[rd]] = answer
 
     else: #This is because R-Type has only 2 types of funct7.
@@ -91,11 +107,8 @@ def r_execute(bin_line): #bin_line is the machine Code line.
 
         elif funct3 == "001": #sll
             a = register_values[register_decode[rs2]]
-            a = abs(a % 32) # Only lower 5 bits required.
+            a = a % 32 # Only lower 5 bits required, in the unsigned format so yeah. 
             answer = register_values[register_decode[rs1]] * (2 ** a)
-            answer = answer % (2 ** 32)
-            if answer >= (2 ** 31):
-                answer = answer - (2 ** 32)
             register_values[register_decode[rd]] = answer 
 
         elif funct3 == "010": #slt
@@ -114,7 +127,7 @@ def r_execute(bin_line): #bin_line is the machine Code line.
 
         elif funct3 == "101": #srl
             a = register_values[register_decode[rs2]]
-            a = a % (2 ** 5) # Only lower 5 bits required.
+            a = a % 32 # Only lower 5 bits required.
             b = register_values[register_decode[rs1]] % (2 ** 32) # Unsigned interpretation.
             if a != 0: # if a = 0 then it is useless to even do anything.
                 answer = b // (2 ** a)
@@ -128,6 +141,11 @@ def r_execute(bin_line): #bin_line is the machine Code line.
 
         elif funct3 == "111": #and
             register_values[register_decode[rd]] = register_values[register_decode[rs1]] & register_values[register_decode[rs2]]
+
+    # Crucial (or maybe not) observation is that only ONE of these if conditions will be executed always.
+    # Also in each only rd is being abused. Hence,
+
+    register_values[register_decode[rd]] = normaliseto32(register_values[register_decode[rd]], 'n')
 
     reset()     
 
@@ -186,6 +204,7 @@ def j_execute(bin_line, prog_counter):
     register_values[register_decode[rd]] = prog_counter + 4
     prog_counter += offset
     
+    register_values[register_decode[rd]] = normaliseto32(register_values[register_decode[rd]], 'n')
     reset()
     return prog_counter
 
@@ -199,11 +218,7 @@ def u_execute(bin_line, prog_counter):
     elif opcode == "0010111": #auipc rd imm[31:12]
         register_values[register_decode[rd]] = prog_counter + num
     
-    # This is for dealing with overflows and underflows. Like how the corresponding decimal would change.
-    if register_values[register_decode[rd]] >= 2**31:
-        register_values[register_decode[rd]] -= 2 ** 32
-    if register_values[register_decode[rd]] < -2**31:
-        register_values[register_decode[rd]] += 2 ** 32
+    register_values[register_decode[rd]] = normaliseto32(register_values[register_decode[rd]], 'n')
     
     reset()
 
