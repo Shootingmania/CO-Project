@@ -26,6 +26,9 @@ register_names = {
     "x27" : "0x0001006C", "x28" : "0x00010070", "x29" : "0x00010074", "x30" : "0x00010078", "x31" : "0x0001007C",
 }
 
+def reset(): # To keep x0 = 0, hardwired throughout.
+    register_values["x0"] = 0
+
 def convert_to_binary(number, bits):
     number = int(number)
     if number < 0:
@@ -59,7 +62,7 @@ def type_identify(opcode):
     elif ((opcode == "0110111") or (opcode == "0010111")):
         optype = 'u'
     elif opcode == "0000000":
-        optype == 'a'
+        optype = 'a'
     else:
         optype = 'i'
     
@@ -116,7 +119,7 @@ def r_execute(bin_line): #bin_line is the machine Code line.
             if a != 0: # if a = 0 then it is useless to even do anything.
                 answer = b // (2 ** a)
             else:
-                answer = a
+                answer = register_values[register_decode[rs1]]
 
             register_values[register_decode[rd]] = answer
 
@@ -124,7 +127,9 @@ def r_execute(bin_line): #bin_line is the machine Code line.
             register_values[register_decode[rd]] = register_values[register_decode[rs1]] | register_values[register_decode[rs2]]
 
         elif funct3 == "111": #and
-            register_values[register_decode[rd]] = register_values[register_decode[rs1]] & register_values[register_decode[rs2]]    
+            register_values[register_decode[rd]] = register_values[register_decode[rs1]] & register_values[register_decode[rs2]]
+
+    reset()     
 
 def b_execute(bin_line, prog_counter):
     f3 = bin_line[17:20]
@@ -171,11 +176,30 @@ def b_execute(bin_line, prog_counter):
         else:
             prog_counter += 4
 
+    reset() #Precautionary even though not really necessary.
     return prog_counter  
+
+def j_execute(bin_line, prog_counter):
+    imm = 11 * bin_line[0] + bin_line[0] + bin_line[12:20] + bin_line[11] + bin_line[1:11] + '0' #32 bit offset, sign extended.
+    rd = bin_line[20:25]
+    offset = decimal(imm, 's')
+    register_values[register_decode[rd]] = prog_counter + 4
+    prog_counter += offset
+    
+    reset()
+    return prog_counter
+
+#By design, this function cannot be triggered if halt command is encountered.
+#Thus this must've been triggered by rst. Thus this is more like a rst function. But for sake of uniformity it has been named so.
+def a_execute(): 
+    for i in register_values.keys():
+        register_values[i] = 0
+
+    reset() #Again precautionary.
 
 # Processor should halt for these conditions.
 def stop(bin_line):
-    if bin_line == "00000000000000000000000001100011":
+    if bin_line == "00000000000000000000000001100011": #beq zero,zero,0. Hardcoded :)
         return True
     elif (bin_line[25:] == "0000000") and (bin_line[17:20] == "000"): #halt command.
         return True
@@ -202,6 +226,7 @@ def main():
 
         if halt:
             output = '0b' + convert_to_binary(PC, 32) + ' ' + '0b' + convert_to_binary(register_values["x0"], 32) + ' ' + '0b' + convert_to_binary(register_values["x1"], 32) + ' ' + '0b' + convert_to_binary(register_values["x2"], 32) + ' ' + '0b' + convert_to_binary(register_values["x3"], 32) + ' ' + '0b' + convert_to_binary(register_values["x4"], 32) + ' ' + '0b' + convert_to_binary(register_values["x5"], 32) + ' ' + '0b' + convert_to_binary(register_values["x6"], 32) + ' ' + '0b' + convert_to_binary(register_values["x7"], 32) + ' ' + '0b' + convert_to_binary(register_values["x8"], 32) + ' ' + '0b' + convert_to_binary(register_values["x9"], 32) + ' ' + '0b' + convert_to_binary(register_values["x10"], 32) + ' ' + '0b' + convert_to_binary(register_values["x11"], 32) + ' ' + '0b' + convert_to_binary(register_values["x12"], 32) + ' ' + '0b' + convert_to_binary(register_values["x13"], 32) + ' ' + '0b' + convert_to_binary(register_values["x14"], 32) + ' ' + '0b' + convert_to_binary(register_values["x15"], 32) + ' ' + '0b' + convert_to_binary(register_values["x16"], 32) + ' ' + '0b' + convert_to_binary(register_values["x17"], 32) + ' ' + '0b' + convert_to_binary(register_values["x18"], 32) + ' ' + '0b' + convert_to_binary(register_values["x19"], 32) + ' ' + '0b' + convert_to_binary(register_values["x20"], 32) + ' ' + '0b' + convert_to_binary(register_values["x21"], 32) + ' ' + '0b' + convert_to_binary(register_values["x22"], 32) + ' ' + '0b' + convert_to_binary(register_values["x23"], 32) + ' ' + '0b' + convert_to_binary(register_values["x24"], 32) + ' ' + '0b' + convert_to_binary(register_values["x25"], 32) + ' ' + '0b' + convert_to_binary(register_values["x26"], 32) + ' ' + '0b' + convert_to_binary(register_values["x27"], 32) + ' ' + '0b' + convert_to_binary(register_values["x28"], 32) + ' ' + '0b' + convert_to_binary(register_values["x29"], 32) + ' ' + '0b' + convert_to_binary(register_values["x30"], 32) + ' ' + '0b' + convert_to_binary(register_values["x31"], 32)
+            final_out.append(output)
             continue
 
         if optype == 'r':
@@ -209,6 +234,11 @@ def main():
             PC += 4
         elif optype == 'b':
             PC = b_execute(i, PC)
+        elif optype == 'j':
+            PC = j_execute(i, PC)
+        elif optype == 'a':
+            a_execute()
+            PC += 4
 
         output = '0b' + convert_to_binary(PC, 32) + ' ' + '0b' + convert_to_binary(register_values["x0"], 32) + ' ' + '0b' + convert_to_binary(register_values["x1"], 32) + ' ' + '0b' + convert_to_binary(register_values["x2"], 32) + ' ' + '0b' + convert_to_binary(register_values["x3"], 32) + ' ' + '0b' + convert_to_binary(register_values["x4"], 32) + ' ' + '0b' + convert_to_binary(register_values["x5"], 32) + ' ' + '0b' + convert_to_binary(register_values["x6"], 32) + ' ' + '0b' + convert_to_binary(register_values["x7"], 32) + ' ' + '0b' + convert_to_binary(register_values["x8"], 32) + ' ' + '0b' + convert_to_binary(register_values["x9"], 32) + ' ' + '0b' + convert_to_binary(register_values["x10"], 32) + ' ' + '0b' + convert_to_binary(register_values["x11"], 32) + ' ' + '0b' + convert_to_binary(register_values["x12"], 32) + ' ' + '0b' + convert_to_binary(register_values["x13"], 32) + ' ' + '0b' + convert_to_binary(register_values["x14"], 32) + ' ' + '0b' + convert_to_binary(register_values["x15"], 32) + ' ' + '0b' + convert_to_binary(register_values["x16"], 32) + ' ' + '0b' + convert_to_binary(register_values["x17"], 32) + ' ' + '0b' + convert_to_binary(register_values["x18"], 32) + ' ' + '0b' + convert_to_binary(register_values["x19"], 32) + ' ' + '0b' + convert_to_binary(register_values["x20"], 32) + ' ' + '0b' + convert_to_binary(register_values["x21"], 32) + ' ' + '0b' + convert_to_binary(register_values["x22"], 32) + ' ' + '0b' + convert_to_binary(register_values["x23"], 32) + ' ' + '0b' + convert_to_binary(register_values["x24"], 32) + ' ' + '0b' + convert_to_binary(register_values["x25"], 32) + ' ' + '0b' + convert_to_binary(register_values["x26"], 32) + ' ' + '0b' + convert_to_binary(register_values["x27"], 32) + ' ' + '0b' + convert_to_binary(register_values["x28"], 32) + ' ' + '0b' + convert_to_binary(register_values["x29"], 32) + ' ' + '0b' + convert_to_binary(register_values["x30"], 32) + ' ' + '0b' + convert_to_binary(register_values["x31"], 32)
         final_out.append(output) # Append in final_out.
@@ -219,7 +249,7 @@ def main():
             f.write(line + "\n")
 
         for i in register_values.keys():
-            f.write(register_names[i] + ": " + register_values[i] + "\n")
+            f.write(register_names[i] + ": " + convert_to_binary(register_values[i], 32) + "\n")
 
 if __name__ == "__main__":
     main()
