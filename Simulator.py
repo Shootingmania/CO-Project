@@ -189,6 +189,24 @@ def j_execute(bin_line, prog_counter):
     reset()
     return prog_counter
 
+def u_execute(bin_line, prog_counter):
+    opcode = bin_line[25:]
+    imm = bin_line[0:20] + 12 * '0'
+    num = decimal(imm, 's')
+    rd = bin_line[20:25]
+    if opcode == "0110111": #lui rd imm[31:12]
+        register_values[register_decode[rd]] = num
+    elif opcode == "0010111": #auipc rd imm[31:12]
+        register_values[register_decode[rd]] = prog_counter + num
+    
+    # This is for dealing with overflows and underflows. Like how the corresponding decimal would change.
+    if register_values[register_decode[rd]] >= 2**31:
+        register_values[register_decode[rd]] -= 2 ** 32
+    if register_values[register_decode[rd]] < -2**31:
+        register_values[register_decode[rd]] += 2 ** 32
+    
+    reset()
+
 #By design, this function cannot be triggered if halt command is encountered.
 #Thus this must've been triggered by rst. Thus this is more like a rst function. But for sake of uniformity it has been named so.
 def a_execute(): 
@@ -238,6 +256,9 @@ def main():
             PC = j_execute(i, PC)
         elif optype == 'a':
             a_execute()
+            PC += 4
+        elif optype == 'u':
+            u_execute(i, PC)
             PC += 4
 
         output = '0b' + convert_to_binary(PC, 32) + ' ' + '0b' + convert_to_binary(register_values["x0"], 32) + ' ' + '0b' + convert_to_binary(register_values["x1"], 32) + ' ' + '0b' + convert_to_binary(register_values["x2"], 32) + ' ' + '0b' + convert_to_binary(register_values["x3"], 32) + ' ' + '0b' + convert_to_binary(register_values["x4"], 32) + ' ' + '0b' + convert_to_binary(register_values["x5"], 32) + ' ' + '0b' + convert_to_binary(register_values["x6"], 32) + ' ' + '0b' + convert_to_binary(register_values["x7"], 32) + ' ' + '0b' + convert_to_binary(register_values["x8"], 32) + ' ' + '0b' + convert_to_binary(register_values["x9"], 32) + ' ' + '0b' + convert_to_binary(register_values["x10"], 32) + ' ' + '0b' + convert_to_binary(register_values["x11"], 32) + ' ' + '0b' + convert_to_binary(register_values["x12"], 32) + ' ' + '0b' + convert_to_binary(register_values["x13"], 32) + ' ' + '0b' + convert_to_binary(register_values["x14"], 32) + ' ' + '0b' + convert_to_binary(register_values["x15"], 32) + ' ' + '0b' + convert_to_binary(register_values["x16"], 32) + ' ' + '0b' + convert_to_binary(register_values["x17"], 32) + ' ' + '0b' + convert_to_binary(register_values["x18"], 32) + ' ' + '0b' + convert_to_binary(register_values["x19"], 32) + ' ' + '0b' + convert_to_binary(register_values["x20"], 32) + ' ' + '0b' + convert_to_binary(register_values["x21"], 32) + ' ' + '0b' + convert_to_binary(register_values["x22"], 32) + ' ' + '0b' + convert_to_binary(register_values["x23"], 32) + ' ' + '0b' + convert_to_binary(register_values["x24"], 32) + ' ' + '0b' + convert_to_binary(register_values["x25"], 32) + ' ' + '0b' + convert_to_binary(register_values["x26"], 32) + ' ' + '0b' + convert_to_binary(register_values["x27"], 32) + ' ' + '0b' + convert_to_binary(register_values["x28"], 32) + ' ' + '0b' + convert_to_binary(register_values["x29"], 32) + ' ' + '0b' + convert_to_binary(register_values["x30"], 32) + ' ' + '0b' + convert_to_binary(register_values["x31"], 32)
