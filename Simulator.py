@@ -239,12 +239,39 @@ def s_execute(bin_line): #Little Endian followed.
     mem_loc_start = register_values[register_decode[rs1]] + offset
     value_to_store = register_values[register_decode[rs2]]
     final_store = convert_to_binary(value_to_store, 32)
-    start = 24
-    end = 32
+    final_store = final_store[::-1] #Little Endian Enforced.
+    start = 0
+    end = 8
     for i in range(mem_loc_start, mem_loc_start + 4):
         data_memory[i] = final_store[start:end]
-        start -= 8
-        end -= 8
+        start += 8
+        end += 8
+
+def i_execute(bin_line, prog_counter):
+    opcode = bin_line[25:]
+    funct3 = bin_line[17:20]
+    rs1 = bin_line[12:17]
+    rd = bin_line[20:25]
+    imm = 20 * bin_line[0] + bin_line[0:12] #32 bit. Sign extended.
+    offset = decimal(imm, 's')
+
+    if opcode == "0000011":
+        if funct3 == "010": #lw
+            mem_loc_start = register_values[register_decode[rs1]] + offset
+            #Assemble the binary:
+            read_value = data_memory[mem_loc_start] + data_memory[mem_loc_start + 1] + data_memory[mem_loc_start + 2] + data_memory[mem_loc_start + 3]
+            #It's in Little Endian so now we will reverse the binary to interpret. 
+            real_value = read_value[::-1]
+            real_value = decimal(real_value, 's')
+            register_values[register_decode[rd]] = real_value
+            prog_counter += 4
+        elif funct3 == "000": #bonus rvrs
+            value = register_values[register_decode[rs1]]
+            binary = convert_to_binary(value, 32)
+            binary = binary[::-1]
+            store = decimal(binary, 's')
+            register_values[register_decode[rd]] = store
+            prog_counter += 4
 
 #By design, this function cannot be triggered if halt command is encountered.
 #Thus this must've been triggered by rst. Thus this is more like a rst function. But for sake of uniformity it has been named so.
