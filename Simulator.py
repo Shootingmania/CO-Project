@@ -31,7 +31,7 @@ data_memory = { #Not stack
 }
 
 stack_memory =  { # 0x0000_0100 to 0x0000_017F<-- THis is the last actual location. So initialisation is 380 not 383.
-    i : 0 for i in range(256, 384, 4)
+    i : 0 for i in range(256, 384)
 }
 
 #This is a helper function that will REALLY HELP as I've now come to understand.
@@ -276,7 +276,11 @@ def main():
     PC = 0
     while halt == False:
         idx = PC // 4
-        i = initial_lines[idx]
+        try:
+            i = initial_lines[idx]
+        except:
+            break
+            
         opcode = i[25:] #6, 5, 4, 3, 2, 1, 0 has opcode
         optype = type_identify(opcode)
         halt = stop(i)
