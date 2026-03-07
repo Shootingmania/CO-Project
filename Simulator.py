@@ -272,7 +272,30 @@ def i_execute(bin_line, prog_counter):
             store = decimal(binary, 's')
             register_values[register_decode[rd]] = store
             prog_counter += 4
+            
+    elif opcode == "0010011":
+        if funct3 == "000": #addi
+            register_values[register_decode[rd]] = register_values[register_decode[rs1]] + offset
+            prog_counter += 4
+        elif funct3 == "011": #sltiu
+            a = register_values[register_decode[rs1]] % (2 ** 32) #Unsigned Math. Could've used the normalise function but this is better
+            b = offset % (2 ** 32)
+            if a < b:
+                register_values[register_decode[rd]] = 1
+            else:
+                register_values[register_decode[rd]] = 0
+        prog_counter += 4
 
+    elif opcode == "1100111": #jalr
+        register_values[register_decode[rd]] = prog_counter + 4
+        prog_counter = register_values[register_decode[rs1]] + offset
+        prog_counter = prog_counter & ~1 #Force LSB to 0. ~1 makes 000001 to 111110 and then the bitwise and will make LSB = 0
+            
+    register_values[register_decode[rd]] = normaliseto32(register_values[register_decode[rd]], 'n')
+    reset() #Precautionary and needed.
+
+    return prog_counter
+    
 #By design, this function cannot be triggered if halt command is encountered.
 #Thus this must've been triggered by rst. Thus this is more like a rst function. But for sake of uniformity it has been named so.
 def a_execute(): 
