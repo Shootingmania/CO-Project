@@ -31,8 +31,33 @@ data_memory = { #Not stack
 }
 
 stack_memory =  { # 0x0000_0100 to 0x0000_017F<-- THis is the last actual location. So initialisation is 380 not 383.
-    i : 0 for i in range(256, 384)
+    i : '00000000' for i in range(256, 384)
 }
+
+#Helper function that will help re assemble Little Endian data from memory and read it.
+def read(mem_loc_start, stackordata):
+    if stackordata == 'data':
+        returnval = data_memory[mem_loc_start + 3] + data_memory[mem_loc_start + 2] + data_memory[mem_loc_start + 1] + data_memory[mem_loc_start]
+    elif stackordata == 'stack':
+        returnval = stack_memory[mem_loc_start + 3] + stack_memory[mem_loc_start + 2] + stack_memory[mem_loc_start + 1] + stack_memory[mem_loc_start]
+    return returnval
+
+#Helper function to write data in Little Endian.
+def write(mem_loc_start, data, stackordata):
+    if stackordata == 'data':
+        start = 24
+        end = 32
+        for i in range(mem_loc_start, mem_loc_start + 4):
+            data_memory[i] = data[start:end]
+            start -= 8
+            end -= 8
+    elif stackordata == 'stack':
+        start = 24
+        end = 32
+        for i in range(mem_loc_start, mem_loc_start + 4):
+            stack_memory[i] = data[start:end]
+            start -= 8
+            end -= 8
 
 #This is a helper function that will REALLY HELP as I've now come to understand.
 def normaliseto32(num, what): # Really dunno what to name the parameter so its just what.
@@ -230,7 +255,7 @@ def u_execute(bin_line, prog_counter):
     
     reset()
 
-
+# Only data memory writable right now. Stack to be worked on.
 def s_execute(bin_line): #Little Endian followed.
     imm = 20 * bin_line[0] + bin_line[0:7] + bin_line[20:25]
     offset = decimal(imm, 's')
@@ -239,13 +264,10 @@ def s_execute(bin_line): #Little Endian followed.
     mem_loc_start = register_values[register_decode[rs1]] + offset
     value_to_store = register_values[register_decode[rs2]]
     final_store = convert_to_binary(value_to_store, 32)
-    final_store = final_store[::-1] #Little Endian Enforced.
-    start = 0
-    end = 8
-    for i in range(mem_loc_start, mem_loc_start + 4):
-        data_memory[i] = final_store[start:end]
-        start += 8
-        end += 8
+    try:
+        write(mem_loc_start, final_store, 'data')
+    except:
+        raise MemoryError(f"FATAL! Memory Access Out of Bound!!") #This is for data_memory. Can't do the same for stack memory.
 
 def i_execute(bin_line, prog_counter):
     opcode = bin_line[25:]
@@ -258,12 +280,11 @@ def i_execute(bin_line, prog_counter):
     if opcode == "0000011":
         if funct3 == "010": #lw
             mem_loc_start = register_values[register_decode[rs1]] + offset
-            #Assemble the binary:
-            read_value = data_memory[mem_loc_start] + data_memory[mem_loc_start + 1] + data_memory[mem_loc_start + 2] + data_memory[mem_loc_start + 3]
-            #It's in Little Endian so now we will reverse the binary to interpret. 
-            real_value = read_value[::-1]
-            real_value = decimal(real_value, 's')
-            register_values[register_decode[rd]] = real_value
+
+            read_value = read(mem_loc_start, 'data')
+            read_value = decimal(read_value, 's')
+            
+            register_values[register_decode[rd]] = read_value
             prog_counter += 4
         elif funct3 == "000": #bonus rvrs
             value = register_values[register_decode[rs1]]
