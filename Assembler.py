@@ -222,10 +222,10 @@ def imm_process(x, line):
     y = x.upper()
     if "X" in y:
         negative = False
-        if x[0] == '-':
+        if y[0] == '-':
             negative = True
-            x = x[1:]
-        if x[:2] != "0X":
+            y = y[1:]
+        if y[:2] != "0X":
             raise ValueError(f"Invalid Hexadecimal Format! {line_number_track[line]}")
         digits = y.split('X')[-1]
         lst = []
