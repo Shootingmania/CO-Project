@@ -226,8 +226,10 @@ def imm_process(x, line):
             negative = True
             y = y[1:]
         if y[:2] != "0X":
-            raise ValueError(f"Invalid Hexadecimal Format! {line_number_track[line]}")
+            raise ValueError(f"Invalid Hexadecimal Format! Line Number: {line_number_track[line]}")
         digits = y.split('X')[-1]
+        if len(digits == 0):
+            raise ValueError(f"Invalid Hexadecimal Format! Line number: {line_number_track[line]}")
         lst = []
         try:
             for i in digits:
