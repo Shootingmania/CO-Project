@@ -95,20 +95,11 @@ def convert_to_binary(number, bits):
         number = (1 << bits) + number
     return format(number, f'0{bits}b')
 
-def decimal(number, sign): # Binary to Decimal. --x-- Sign will take u or s, u => unsigned. s => signed(2's complement)
-    #NUMBER WILL BE RECEIVED IN STRING FORMAT!!
-    digits = list(number)
-    digits = digits[::-1]
-    answer = 0
-    n = 0
-    for i in digits:
-        answer += (2 ** n) * int(i)
-        n += 1
-    if sign == 'u':
-        return answer
-    if digits[0] == '1': #2's complement.
-        answer = - ((2 ** len(digits)) - answer)
-    return answer
+def decimal(number, sign):
+    val = int(number, 2)
+    if sign == 's' and number[0] == '1':
+        val -= (1 << len(number))
+    return val
 
 def type_identify(opcode):
     if opcode == "0110011":
