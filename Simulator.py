@@ -11,8 +11,10 @@ register_decode = {
 
 # We'll deal with the registers in decimal format. At the expense of uniformity, we aim for computational ease.
 # Unsigned interpretation will require an extra bit of math. mod (2^32)
+
+#x2 is stack POINTER
 register_values = {
-    "x0" : 0, "x1" : 0, "x2" : 0, "x3" : 0, "x4" : 0, "x5" : 0, "x6" : 0, "x7" : 0, "x8" : 0, "x9" : 0, "x10" : 0, "x11" : 0,
+    "x0" : 0, "x1" : 0, "x2" : 380, "x3" : 0, "x4" : 0, "x5" : 0, "x6" : 0, "x7" : 0, "x8" : 0, "x9" : 0, "x10" : 0, "x11" : 0,
     "x12" : 0, "x13" : 0, "x14" : 0, "x15" : 0, "x16" : 0, "x17" : 0, "x18" : 0, "x19" : 0, "x20" : 0, "x21" : 0, "x22" : 0, 
     "x23" : 0, "x24" : 0, "x25" : 0, "x26" : 0, "x27" : 0, "x28" : 0, "x29" : 0, "x30" : 0, "x31" : 0,
 }
@@ -34,14 +36,19 @@ stack_memory =  { # 0x0000_0100 to 0x0000_017F<-- THis is the last actual locati
     i : '00000000' for i in range(256, 384)
 }
 
-def statedump(prog_counter):
-    x = '0b' + convert_to_binary(prog_counter, 32)
-    for i in range(65536, 65664, 4):
-        x += ' ' + '0b'
-        for j in range(i, i + 4):
-            x += data_memory[j]
+def register_dump(prog_counter):
+    out = '0b' + convert_to_binary(prog_counter, 32)
+    for reg in register_values:
+        out += ' 0b' + convert_to_binary(register_values[reg], 32)
+    return out
 
-    return x
+def memory_dump():
+    lines = []
+    for i in range(65536, 65536 + 128, 4):
+        addr = format(i, '08X')
+        val = read(i, 'data')
+        lines.append(f"0x{addr}:0b{val}")
+    return lines
 
 #Helper function that will help re assemble Little Endian data from memory and read it.
 def read(mem_loc_start, stackordata):
@@ -363,8 +370,9 @@ def main():
         halt = stop(i)
 
         if halt:
-            output = statedump(PC)
+            output = register_dump(PC)
             final_out.append(output)
+            final_out.extend(memory_dump())
             continue
 
         if optype == 'r':
@@ -387,7 +395,7 @@ def main():
             PC = i_execute(i, PC)
 
 
-        output = statedump(PC) 
+        output = register_dump(PC)
         final_out.append(output) # Append in final_out.
 
             
@@ -395,8 +403,7 @@ def main():
         for line in final_out:
             f.write(line + "\n")
 
-        for i in register_values.keys():
-            f.write(register_names[i] + ": " + convert_to_binary(register_values[i], 32) + "\n")
+
 
 if __name__ == "__main__":
     main()
