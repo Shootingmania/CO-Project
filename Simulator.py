@@ -70,20 +70,12 @@ def write(mem_loc_start, data, stackordata):
 
 #This is a helper function that will REALLY HELP as I've now come to understand.
 def normaliseto32(num, what): # Really dunno what to name the parameter so its just what.
-    # what tells us whether we want it in unsigned or normally just check overflow, underflow and return.
-    # It will be clear on reading ahead in the code.
-    #  what will take u or n.
-    num = num % (2 ** 32)
+    num = num & 0xFFFFFFFF  # get the first 32 bits
+    #doing and with first 32 set bits makes the number have first 32 set bits
     if what == 'n':
         if num >= 2 ** 31:
+            #normal number more than this has to be negative
             num -= 2 ** 32
-        elif num < -(2 ** 31):
-            num += 2 ** 32
-    elif what == 'u':
-        num = num % (2 ** 32) #Any number's unsigned interpretation is returned. A crazy but beautiful bit of maths really.
-
-        #Example: 2 = 010. so -2 = 110. now in 3 bits. -2 % 8 = 6. DAMN! 6 is the unsigned interpretation of 110 in 3 bits. 
-        # Just the same stuff for 32 bits. Because in 32 bits -2 is like 111111...110 so.. 
     return num
 
 
@@ -156,13 +148,18 @@ def r_execute(bin_line): #bin_line is the machine Code line.
         elif funct3 == "010": #slt
             if (register_values[register_decode[rs1]] < register_values[register_decode[rs2]]):
                 register_values[register_decode[rd]] = 1
+            else:
+                register_values[register_decode[rd]] = 0
+            #set it to 0 also
 
         elif funct3 == "011": #sltu
             a = register_values[register_decode[rs1]] % (2 ** 32)
             b = register_values[register_decode[rs2]] % (2 ** 32)
 
             if a < b:
-                register_values[register_decode[rd]] = 1   
+                register_values[register_decode[rd]] = 1
+            else:
+                register_values[register_decode[rd]] = 0
         
         elif funct3 == "100": #xor
             register_values[register_decode[rd]] = register_values[register_decode[rs1]] ^ register_values[register_decode[rs2]]
@@ -306,7 +303,7 @@ def i_execute(bin_line, prog_counter):
     elif opcode == "0010011":
         if funct3 == "000": #addi
             register_values[register_decode[rd]] = register_values[register_decode[rs1]] + offset
-            prog_counter += 4
+
         elif funct3 == "011": #sltiu
             a = register_values[register_decode[rs1]] % (2 ** 32) #Unsigned Math. Could've used the normalise function but this is better
             b = offset % (2 ** 32)
