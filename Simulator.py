@@ -193,8 +193,8 @@ def b_execute(bin_line, prog_counter):
     offset = decimal(imm, 's')
 
     #Now I need the registers, rs1 and rs2
-    rs1 = bin_line[7:12]
-    rs2 = bin_line[12:17]
+    rs2 = bin_line[7:12]
+    rs1 = bin_line[12:17]
 
     if f3 == "000": #beq
         if register_values[register_decode[rs1]] == register_values[register_decode[rs2]]:
