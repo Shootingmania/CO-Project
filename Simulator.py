@@ -268,10 +268,15 @@ def s_execute(bin_line): #Little Endian followed.
     mem_loc_start = register_values[register_decode[rs1]] + offset
     value_to_store = register_values[register_decode[rs2]]
     final_store = convert_to_binary(value_to_store, 32)
-    try:
+    if 65536 <= mem_loc_start <= 65663: 
         write(mem_loc_start, final_store, 'data')
-    except:
-        raise MemoryError(f"FATAL! Memory Access Out of Bound!!") #This is for data_memory. Can't do the same for stack memory.
+        
+    elif 256 <= mem_loc_start <= 383:   
+        write(mem_loc_start, final_store, 'stack')
+        
+    else:
+        raise MemoryError(f"FATAL! Memory Access Out of Bound at {mem_loc_start}")
+    
 
 def i_execute(bin_line, prog_counter):
     opcode = bin_line[25:]
@@ -285,7 +290,16 @@ def i_execute(bin_line, prog_counter):
         if funct3 == "010": #lw
             mem_loc_start = register_values[register_decode[rs1]] + offset
 
-            read_value = read(mem_loc_start, 'data')
+            if 65536 <= mem_loc_start <= 65663:
+                read_value = read(mem_loc_start, 'data')
+                
+            # Check if address is in stack memory bounds
+            elif 256 <= mem_loc_start <= 383:
+                read_value = read(mem_loc_start, 'stack')
+                
+            else:
+                print(f"FATAL! Memory Access Out of Bound at {mem_loc_start}")
+
             read_value = decimal(read_value, 's')
             
             register_values[register_decode[rd]] = read_value
