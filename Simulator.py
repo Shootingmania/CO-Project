@@ -298,7 +298,7 @@ def i_execute(bin_line, prog_counter):
                 read_value = read(mem_loc_start, 'stack')
                 
             else:
-                print(f"FATAL! Memory Access Out of Bound at {mem_loc_start}")
+                raise MemoryError(f"FATAL! Memory Access Out of Bound at {mem_loc_start}")
 
             read_value = decimal(read_value, 's')
             
@@ -326,9 +326,15 @@ def i_execute(bin_line, prog_counter):
         prog_counter += 4
 
     elif opcode == "1100111": #jalr
+        # 1. Calculate the target address FIRST
+        target_pc = register_values[register_decode[rs1]] + offset
+        target_pc = target_pc & ~1 # Force LSB to 0
+        
+        # 2. THEN update the destination register
         register_values[register_decode[rd]] = prog_counter + 4
-        prog_counter = register_values[register_decode[rs1]] + offset
-        prog_counter = prog_counter & ~1 #Force LSB to 0. ~1 makes 000001 to 111110 and then the bitwise and will make LSB = 0
+        
+        # 3. Finally, update the program counter
+        prog_counter = target_pc
             
     register_values[register_decode[rd]] = normaliseto32(register_values[register_decode[rd]], 'n')
     reset() #Precautionary and needed.
@@ -394,10 +400,27 @@ def main():
             u_execute(i, PC)
             PC += 4
         elif optype == 's':
-            s_execute(i)
-            PC += 4
+            try:
+                s_execute(i)
+                PC += 4
+            except MemoryError as e:
+
+                print(f"{e} on line {idx}")
+                with open(output_file, "w") as f:
+                    for line in final_out:
+                        f.write(line + "\n")
+                sys.exit(0)
         elif optype == 'i':
-            PC = i_execute(i, PC)
+            try:
+                PC = i_execute(i, PC)
+            except MemoryError as e:
+                print(f"{e} on line {idx}")
+                
+                with open(output_file, "w") as f:
+                    for line in final_out:
+                        f.write(line + "\n")
+                        
+                sys.exit(0)
 
 
         output = register_dump(PC)
