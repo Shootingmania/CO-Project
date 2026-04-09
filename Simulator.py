@@ -268,10 +268,10 @@ def s_execute(bin_line): #Little Endian followed.
     mem_loc_start = register_values[register_decode[rs1]] + offset
     value_to_store = register_values[register_decode[rs2]]
     final_store = convert_to_binary(value_to_store, 32)
-    if 65536 <= mem_loc_start <= 65663: 
+    if 65536 <= mem_loc_start <= 65663 and mem_loc_start %4 == 0: 
         write(mem_loc_start, final_store, 'data')
         
-    elif 256 <= mem_loc_start <= 383:   
+    elif 256 <= mem_loc_start <= 383 and mem_loc_start %4 == 0:   
         write(mem_loc_start, final_store, 'stack')
         
     else:
@@ -290,11 +290,11 @@ def i_execute(bin_line, prog_counter):
         if funct3 == "010": #lw
             mem_loc_start = register_values[register_decode[rs1]] + offset
 
-            if 65536 <= mem_loc_start <= 65663:
+            if 65536 <= mem_loc_start <= 65663 and mem_loc_start %4 == 0:
                 read_value = read(mem_loc_start, 'data')
                 
             # Check if address is in stack memory bounds
-            elif 256 <= mem_loc_start <= 383:
+            elif 256 <= mem_loc_start <= 383 and mem_loc_start %4 == 0:
                 read_value = read(mem_loc_start, 'stack')
                 
             else:
